@@ -46,6 +46,7 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragi
 .join-row .input{flex:1}
 .join-row .btn{flex:0 0 auto;padding-left:22px;padding-right:22px}
 .fineprint{margin:0;text-align:center;font-size:12px;color:#5f7c70;letter-spacing:.5px}
+.gate-err{min-height:18px;margin:10px 2px 0;font-size:12px;color:#ffb4ae;text-align:center}
 
 /* ---------- 连接中 ---------- */
 .connect-inner{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center}
@@ -154,6 +155,23 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragi
 </head>
 <body>
 <div id="app">
+
+  <section id="gate" class="view hidden">
+    <div class="lobby-inner">
+      <div class="brand">
+        <div class="suits"><span class="r">♥</span><span>♠</span><span class="r">♦</span><span>♣</span></div>
+        <h1>炸金花</h1>
+        <p>朋友局 · 纯虚拟积分</p>
+      </div>
+      <div class="panel">
+        <label class="field-label" for="gatePass">进入密码</label>
+        <input id="gatePass" class="input mono" type="password" inputmode="numeric" maxlength="12" placeholder="请输入密码" autocomplete="off">
+        <button id="gateBtn" class="btn btn-gold btn-lg btn-block" style="margin-top:14px">进入</button>
+        <p id="gateErr" class="gate-err"></p>
+      </div>
+      <p class="fineprint">仅供朋友娱乐 · 无充值、无提现</p>
+    </div>
+  </section>
 
   <section id="lobby" class="view hidden">
     <div class="lobby-inner">
@@ -285,7 +303,7 @@ function toast(msg,ms){
   toastTimer=setTimeout(()=>el.classList.remove('show'), ms||2400);
 }
 function setView(name){
-  ['lobby','connecting','table'].forEach(id=>{
+  ['gate','lobby','connecting','table'].forEach(id=>{
     const el=$(id); if(el) el.classList.toggle('hidden', id!==name);
   });
 }
@@ -915,6 +933,22 @@ function resumeHost(d){
   startHostPeer();
 }
 
+/* ================= 进入密码 ================= */
+const GATE_PASS='206206';
+function gateUnlocked(){ try{ return sessionStorage.getItem('zjh.gate')==='1'; }catch(e){ return false; } }
+function tryGate(){
+  const v=($('gatePass').value||'').trim();
+  if(v===GATE_PASS){
+    try{ sessionStorage.setItem('zjh.gate','1'); }catch(e){}
+    $('gateErr').textContent='';
+    boot();
+    return;
+  }
+  $('gateErr').textContent='密码不对，再试一次';
+  $('gatePass').value='';
+  try{ $('gatePass').focus(); }catch(e){}
+}
+
 /* ================= 启动 ================= */
 function boot(){
   try{ const nick=localStorage.getItem('zjh.nick'); if(nick) $('nickInput').value=nick; }catch(e){}
@@ -958,7 +992,14 @@ $('modal').addEventListener('click',e=>{
 });
 window.addEventListener('beforeunload',()=>{ try{ if(peer) peer.destroy(); }catch(e){} });
 
-boot();
+$('gateBtn').onclick=tryGate;
+$('gatePass').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); tryGate(); } });
+if(gateUnlocked()){
+  boot();
+}else{
+  setView('gate');
+  setTimeout(()=>{ try{ $('gatePass').focus(); }catch(e){} },120);
+}
 </script>
 </body>
 </html>
